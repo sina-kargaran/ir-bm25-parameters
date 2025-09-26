@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BM25 Parameters Visualizer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .info-panel {
+            background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border-left: 5px solid #e17055;
+        }
+        
+        .info-panel h3 {
+            color: #2d3436;
+            margin-top: 0;
+            font-size: 1.4em;
+            border-bottom: 2px solid #e17055;
+            padding-bottom: 10px;
+        }
+        
+        .formula-container {
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            border: 1px solid rgba(225, 112, 85, 0.3);
+        }
+        
+        .formula {
+            font-size: 1.3em;
+            color: #2d3436;
+            font-family: 'Cambria Math', 'Latin Modern Math', 'STIX Two Math', serif;
+        }
+        
+        .parameters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .param-item {
+            background: rgba(255, 255, 255, 0.5);
+            padding: 10px;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+        }
+        
+        .param-item strong {
+            color: #2c3e50;
+            display: block;
+            margin-bottom: 5px;
+        }
+        
+        .param-item em {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+        
+        .charts {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(700px, 1fr));
+            gap: 30px;
+            margin-top: 30px;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .chart-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        .chart-container h3 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        .chart-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 10px;
+            border: 2px solid #dee2e6;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        
+        
+        .control-group input {
+            width: 120px;
+            padding: 4px 8px;
+            border: 2px solid #ddd;
+            border-radius: 20px;
+            font-size: 12px;
+            text-align: center;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        
+        .control-group input:disabled {
+            background-color: #f8f9fa;
+            color: #6c757d;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        
+        .control-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+            transform: scale(1.02);
+        }
+        
+        .value-display {
+            font-size: 11px;
+            color: #667eea;
+            margin-top: 4px;
+            font-weight: bold;
+        }
+        
+        canvas {
+            max-width: 100%;
+            height: 300px !important;
+        }
+        
+        @media (max-width: 768px) {
+            .charts {
+                grid-template-columns: 1fr;
+            }
+            
+            .chart-controls {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .container {
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .formula {
+                font-size: 1.1em;
+            }
+            
+            .parameters {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 BM25 Parameters Visualizer</h1>
+        
+        <div class="info-panel">
+            <h3>About BM25</h3>
+            
+            <div class="formula-container">
+                <div class="formula">
+                    \[
+                    \text{BM25}(q,d) = \sum_{i=1}^{n} \text{IDF}(q_i) \times \frac{f(q_i, d) \times (k_1 + 1)}{f(q_i, d) + k_1 \times \left(1 - b + b \times \frac{|d|}{\text{avgdl}}\right)}
+                    \]
+                </div>
+            </div>
+            
+            <div class="parameters">
+                <div class="param-item">
+                    <strong>\( k_1 \)</strong>
+                    <em>Controls term frequency saturation</em>
+                    <div>Typically 1.2-2.0</div>
+                </div>
+                <div class="param-item">
+                    <strong>\( b \)</strong>
+                    <em>Controls document length normalization</em>
+                    <div>Range: 0-1 (typically 0.75)</div>
+                </div>
+                <div class="param-item">
+                    <strong>\( k_3 \)</strong>
+                    <em>Controls query term frequency</em>
+                </div>
+                <div class="param-item">
+                    <strong>avgdl</strong>
+                    <em>Average document length in the collection</em>
+                </div>
+                <div class="param-item">
+                    <strong>\( f(q_i, d) \)</strong>
+                    <em>Term frequency in document</em>
+                </div>
+                <div class="param-item">
+                    <strong>\( |d| \)</strong>
+                    <em>Length of current document</em>
+                </div>
+            </div>
+            
+            <p style="text-align: center; margin-top: 15px; font-style: italic; color: #2c3e50;">
+                Each plot has independent parameter controls. Adjust sliders to see how parameters affect the BM25 scoring function.
+            </p>
+        </div>
+        
+        <div class="charts">
+            <!-- Term Frequency Chart -->
+            <div class="chart-container">
+                <h3>Term Frequency vs BM25 Score</h3>
+                <div class="chart-controls">
+                    <div class="control-group">
+                        <label for="tf-k1">\( k_1 \)</label>
+                        <input type="range" id="tf-k1" min="0.1" max="3" step="0.1" value="1.2">
+                        <div class="value-display" id="tf-k1-value">1.2</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="tf-b">\( b \)</label>
+                        <input type="range" id="tf-b" min="0" max="1" step="0.05" value="0.75">
+                        <div class="value-display" id="tf-b-value">0.75</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="tf-avgdl">avgdl</label>
+                        <input type="range" id="tf-avgdl" min="50" max="1000" step="25" value="250">
+                        <div class="value-display" id="tf-avgdl-value">250</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="tf-dl">\( |d| \)</label>
+                        <input type="range" id="tf-dl" min="50" max="500" step="25" value="250">
+                        <div class="value-display" id="tf-dl-value">250</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="tf-tf">\( f(q_i, d) \) (varying)</label>
+                        <input type="range" id="tf-tf" min="1" max="20" step="1" value="5" disabled>
+                        <div class="value-display" id="tf-tf-value">varies</div>
+                    </div>
+                </div>
+                <canvas id="tfChart"></canvas>
+            </div>
+            
+            <!-- Document Length Chart -->
+            <div class="chart-container">
+                <h3>Document Length vs BM25 Score</h3>
+                <div class="chart-controls">
+                    <div class="control-group">
+                        <label for="dl-k1">\( k_1 \)</label>
+                        <input type="range" id="dl-k1" min="0.1" max="3" step="0.1" value="1.2">
+                        <div class="value-display" id="dl-k1-value">1.2</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="dl-b">\( b \)</label>
+                        <input type="range" id="dl-b" min="0" max="1" step="0.05" value="0.75">
+                        <div class="value-display" id="dl-b-value">0.75</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="dl-avgdl">avgdl</label>
+                        <input type="range" id="dl-avgdl" min="50" max="1000" step="25" value="250">
+                        <div class="value-display" id="dl-avgdl-value">250</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="dl-tf">\( f(q_i, d) \)</label>
+                        <input type="range" id="dl-tf" min="1" max="20" step="1" value="5">
+                        <div class="value-display" id="dl-tf-value">5</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="dl-dl">\( |d| \) (varying)</label>
+                        <input type="range" id="dl-dl" min="50" max="500" step="25" value="250" disabled>
+                        <div class="value-display" id="dl-dl-value">varies</div>
+                    </div>
+                </div>
+                <canvas id="dlChart"></canvas>
+            </div>
+            
+            <!-- k1 Parameter Chart -->
+            <div class="chart-container">
+                <h3>\( k_1 \) Parameter Effect</h3>
+                <div class="chart-controls">
+                    <div class="control-group">
+                        <label for="k1-k1">\( k_1 \) (varying)</label>
+                        <input type="range" id="k1-k1" min="0.1" max="3" step="0.1" value="1.2" disabled>
+                        <div class="value-display" id="k1-k1-value">varies</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="k1-b">\( b \)</label>
+                        <input type="range" id="k1-b" min="0" max="1" step="0.05" value="0.75">
+                        <div class="value-display" id="k1-b-value">0.75</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="k1-avgdl">avgdl</label>
+                        <input type="range" id="k1-avgdl" min="50" max="1000" step="25" value="250">
+                        <div class="value-display" id="k1-avgdl-value">250</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="k1-tf">\( f(q_i, d) \)</label>
+                        <input type="range" id="k1-tf" min="1" max="20" step="1" value="5">
+                        <div class="value-display" id="k1-tf-value">5</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="k1-dl">\( |d| \)</label>
+                        <input type="range" id="k1-dl" min="50" max="500" step="25" value="250">
+                        <div class="value-display" id="k1-dl-value">250</div>
+                    </div>
+                </div>
+                <canvas id="k1Chart"></canvas>
+            </div>
+            
+            <!-- b Parameter Chart -->
+            <div class="chart-container">
+                <h3>\( b \) Parameter Effect</h3>
+                <div class="chart-controls">
+                    <div class="control-group">
+                        <label for="b-k1">\( k_1 \)</label>
+                        <input type="range" id="b-k1" min="0.1" max="3" step="0.1" value="1.2">
+                        <div class="value-display" id="b-k1-value">1.2</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="b-b">\( b \) (varying)</label>
+                        <input type="range" id="b-b" min="0" max="1" step="0.05" value="0.75" disabled>
+                        <div class="value-display" id="b-b-value">varies</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="b-avgdl">avgdl</label>
+                        <input type="range" id="b-avgdl" min="50" max="1000" step="25" value="250">
+                        <div class="value-display" id="b-avgdl-value">250</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="b-tf">\( f(q_i, d) \)</label>
+                        <input type="range" id="b-tf" min="1" max="20" step="1" value="5">
+                        <div class="value-display" id="b-tf-value">5</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="b-dl">\( |d| \)</label>
+                        <input type="range" id="b-dl" min="50" max="500" step="25" value="250">
+                        <div class="value-display" id="b-dl-value">250</div>
+                    </div>
+                </div>
+                <canvas id="bChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Parameter objects for each chart
+        const chartParams = {
+            tf: { k1: 1.2, b: 0.75, avgdl: 350, tf: 5, dl: 250, k3: 1000 },
+            dl: { k1: 1.2, b: 0.75, avgdl: 350, tf: 2, dl: 250, k3: 1000 },
+            k1: { k1: 1.2, b: 0.75, avgdl: 350, tf: 5, dl: 250, k3: 1000 },
+            b: { k1: 1.2, b: 0.75, avgdl: 100, tf: 2, dl: 400, k3: 1000 }
+        };
+        
+        // Chart instances
+        let charts = {};
+        
+        // BM25 calculation function
+        function calculateBM25(termFreq, docLength, k1, b, avgdl, k3 = 1000) {
+            const idf = 2.0; // Simplified IDF for visualization
+            const numerator = termFreq * (k1 + 1);
+            const denominator = termFreq + k1 * (1 - b + b * (docLength / avgdl));
+            return idf * (numerator / denominator);
+        }
+        
+        // Generate data for Term Frequency chart
+        function generateTFData() {
+            const data = [];
+            const labels = [];
+            const params = chartParams.tf;
+            for (let tf = 1; tf <= 20; tf++) {
+                labels.push(tf);
+                data.push(calculateBM25(tf, params.dl, params.k1, params.b, params.avgdl, params.k3));
+            }
+            return { data, labels };
+        }
+        
+        // Generate data for Document Length chart
+        function generateDLData() {
+            const data = [];
+            const labels = [];
+            const params = chartParams.dl;
+            for (let dl = 50; dl <= 500; dl += 25) {
+                labels.push(dl);
+                data.push(calculateBM25(params.tf, dl, params.k1, params.b, params.avgdl, params.k3));
+            }
+            return { data, labels };
+        }
+        
+        // Generate data for k1 Parameter chart
+        function generateK1Data() {
+            const data = [];
+            const labels = [];
+            const params = chartParams.k1;
+            for (let k1 = 0.1; k1 <= 3; k1 += 0.1) {
+                labels.push(k1.toFixed(1));
+                data.push(calculateBM25(params.tf, params.dl, k1, params.b, params.avgdl, params.k3));
+            }
+            return { data, labels };
+        }
+        
+        // Generate data for b Parameter chart
+        function generateBData() {
+            const data = [];
+            const labels = [];
+            const params = chartParams.b;
+            for (let b = 0; b <= 1; b += 0.05) {
+                labels.push(b.toFixed(2));
+                data.push(calculateBM25(params.tf, params.dl, params.k1, b, params.avgdl, params.k3));
+            }
+            return { data, labels };
+        }
+        
+        // Create a chart
+        function createChart(canvasId, title, xAxisLabel, yAxisLabel, color) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            return new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'BM25 Score',
+                        data: [],
+                        borderColor: color,
+                        backgroundColor: color.replace('rgb', 'rgba').replace(')', ', 0.1)'),
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 2,
+                        pointHoverRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: xAxisLabel
+                            },
+                            grid: {
+                                color: 'rgba(0,0,0,0.1)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: yAxisLabel
+                            },
+                            grid: {
+                                color: 'rgba(0,0,0,0.1)'
+                            },
+                            beginAtZero: true
+                        }
+                    },
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    }
+                }
+            });
+        }
+        
+        // Initialize all charts
+        function initCharts() {
+            charts.tf = createChart('tfChart', 'Term Frequency vs BM25 Score', 'Term Frequency \( f(q_i, d) \)', 'BM25 Score', 'rgb(102, 126, 234)');
+            charts.dl = createChart('dlChart', 'Document Length vs BM25 Score', 'Document Length \( |d| \)', 'BM25 Score', 'rgb(255, 99, 132)');
+            charts.k1 = createChart('k1Chart', 'k1 Parameter Effect', '\( k_1 \) Value', 'BM25 Score', 'rgb(75, 192, 192)');
+            charts.b = createChart('bChart', 'b Parameter Effect', '\( b \) Value', 'BM25 Score', 'rgb(255, 159, 64)');
+        }
+        
+        // Update specific chart with new data
+        function updateChart(chart, dataGenerator) {
+            const { data, labels } = dataGenerator();
+            chart.data.labels = labels;
+            chart.data.datasets[0].data = data;
+            chart.update('none');
+        }
+        
+        // Update specific chart
+        function updateSpecificChart(chartName) {
+            switch(chartName) {
+                case 'tf':
+                    updateChart(charts.tf, generateTFData);
+                    break;
+                case 'dl':
+                    updateChart(charts.dl, generateDLData);
+                    break;
+                case 'k1':
+                    updateChart(charts.k1, generateK1Data);
+                    break;
+                case 'b':
+                    updateChart(charts.b, generateBData);
+                    break;
+            }
+        }
+        
+        // Initialize parameter controls
+        function initControls() {
+            const controlConfigs = [
+                // Term Frequency Chart Controls
+                { chartName: 'tf', param: 'k1', decimals: 2 },
+                { chartName: 'tf', param: 'b', decimals: 2 },
+                { chartName: 'tf', param: 'avgdl', decimals: 0 },
+                { chartName: 'tf', param: 'dl', decimals: 0 },
+                { chartName: 'tf', param: 'tf', decimals: 0, disabled: true },
+                
+                // Document Length Chart Controls
+                { chartName: 'dl', param: 'k1', decimals: 2 },
+                { chartName: 'dl', param: 'b', decimals: 2 },
+                { chartName: 'dl', param: 'avgdl', decimals: 0 },
+                { chartName: 'dl', param: 'tf', decimals: 0 },
+                { chartName: 'dl', param: 'dl', decimals: 0, disabled: true },
+                
+                // k1 Parameter Chart Controls
+                { chartName: 'k1', param: 'b', decimals: 2 },
+                { chartName: 'k1', param: 'avgdl', decimals: 0 },
+                { chartName: 'k1', param: 'tf', decimals: 0 },
+                { chartName: 'k1', param: 'dl', decimals: 0 },
+                { chartName: 'k1', param: 'k1', decimals: 2, disabled: true },
+                
+                // b Parameter Chart Controls
+                { chartName: 'b', param: 'k1', decimals: 2 },
+                { chartName: 'b', param: 'avgdl', decimals: 0 },
+                { chartName: 'b', param: 'tf', decimals: 0 },
+                { chartName: 'b', param: 'dl', decimals: 0 },
+                { chartName: 'b', param: 'b', decimals: 2, disabled: true }
+            ];
+            
+            controlConfigs.forEach(({ chartName, param, decimals, disabled }) => {
+                const id = `${chartName}-${param}`;
+                const slider = document.getElementById(id);
+                const display = document.getElementById(`${id}-value`);
+                
+                if (slider && display) {
+                    // Set initial display value
+                    if (disabled) {
+                        display.textContent = 'varies';
+                    } else {
+                        display.textContent = decimals === 0 ? 
+                            Math.round(chartParams[chartName][param]) : 
+                            chartParams[chartName][param].toFixed(decimals);
+                    }
+                    
+                    // Set disabled state if specified
+                    if (disabled) {
+                        slider.disabled = true;
+                    }
+                    
+                    // Add event listener for enabled sliders
+                    if (!disabled) {
+                        slider.addEventListener('input', (e) => {
+                            const value = parseFloat(e.target.value);
+                            chartParams[chartName][param] = value;
+                            display.textContent = decimals === 0 ? 
+                                Math.round(value) : 
+                                value.toFixed(decimals);
+                            updateSpecificChart(chartName);
+                        });
+                    }
+                }
+            });
+        }
+        
+        // Initialize everything when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            // Configure MathJax
+            window.MathJax = {
+                tex: {
+                    inlineMath: [['$', '$'], ['\\(', '\\)']],
+                    displayMath: [['$$', '$$'], ['\\[', '\\]']]
+                },
+                svg: {
+                    fontCache: 'global'
+                }
+            };
+            
+            initCharts();
+            initControls();
+            
+            // Initial chart updates
+            updateSpecificChart('tf');
+            updateSpecificChart('dl');
+            updateSpecificChart('k1');
+            updateSpecificChart('b');
+            
+            // Re-render MathJax after charts are loaded
+            setTimeout(() => {
+                if (window.MathJax && window.MathJax.typeset) {
+                    window.MathJax.typeset();
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
